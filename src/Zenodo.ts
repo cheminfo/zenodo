@@ -210,7 +210,7 @@ export class Zenodo {
     depositionId?: Identifier,
   ): Promise<{ hits: { total: number; hits: ZenodoReview[] } }> {
     const response = await fetchZenodo(this, {
-      route: `requests/`,
+      route: `requests`,
       searchParams: {
         q: String(depositionId),
       },
