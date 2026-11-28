@@ -6,6 +6,12 @@ on:
       - main
   pull_request:
 
+# All runs share one sandbox account and each test deletes every draft on it,
+# so two runs at the same time delete each other's records.
+concurrency:
+  group: zenodo-sandbox
+  cancel-in-progress: false
+
 jobs:
   nodejs:
     # Documentation: https://github.com/zakodium/workflows#nodejs-ci
