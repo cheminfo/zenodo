@@ -3,7 +3,7 @@ import delay from 'delay';
 import { FifoLogger } from 'fifo-logger';
 import { afterEach, expect, test } from 'vitest';
 
-import { Zenodo } from '../../Zenodo.ts';
+import { DEFAULT_USER_AGENT, Zenodo } from '../../Zenodo.ts';
 import { getConfig } from '../../__tests__/getConfig.ts';
 import type { ZenodoMetadata } from '../RecordType.ts';
 
@@ -720,3 +720,49 @@ test.todo('submit for review', async () => {
   await record.submitForReview();
   await zenodo.retrieveRequests();
 });
+
+test('a share link opens the draft without signing in', async () => {
+  const zenodo = new Zenodo({
+    host: 'sandbox.zenodo.org',
+    accessToken: config.accessToken || '',
+  });
+  const record = await zenodo.createRecord({
+    resource_type: { id: 'dataset' },
+    title: 'test access links',
+    creators: [
+      {
+        person_or_org: {
+          family_name: 'test',
+          given_name: 'link',
+          type: 'personal',
+        },
+      },
+    ],
+  });
+  const expiresAt = `${new Date().getUTCFullYear() + 1}-12-31`;
+
+  await expect(record.listAccessLinks()).resolves.toStrictEqual([]);
+
+  const link = await record.createAccessLink({
+    description: 'Referees',
+    expiresAt,
+  });
+
+  expect(link.permission).toBe('preview');
+  expect(link.description).toBe('Referees');
+  expect(link.expires_at).toBe(expiresAt);
+
+  const links = await record.listAccessLinks();
+
+  expect(links).toHaveLength(1);
+  expect(links[0]?.id).toBe(link.id);
+  expect(links[0]?.token).toBe(link.token);
+
+  const draftUrl = `https://sandbox.zenodo.org/api/records/${record.value.id}/draft`;
+  const headers = { 'User-Agent': DEFAULT_USER_AGENT };
+  const anonymous = await fetch(draftUrl, { headers });
+  const withToken = await fetch(`${draftUrl}?token=${link.token}`, { headers });
+
+  expect(anonymous.status).toBe(404);
+  expect(withToken.status).toBe(200);
+}, 30000);

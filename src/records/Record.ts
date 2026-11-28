@@ -8,11 +8,17 @@ import { fetchZenodo } from '../fetchZenodo.ts';
 import { zipFiles } from '../utilities/zipFiles.ts';
 
 import type {
+  CreateAccessLinkOptions,
+  ZenodoAccessLink,
+} from './AccessLinkType.ts';
+import type {
+  Identifier,
   ZenodoMetadata,
   ZenodoRecord,
   ZenodoRecordAccess,
 } from './RecordType.ts';
 import type { ZenodoReview } from './RequestType.ts';
+import { createAccessLink, listAccessLinks } from './accessLinks.ts';
 
 const { ORCID } = pkg;
 
@@ -298,6 +304,31 @@ export class Record {
     return await response.json();
   }
 
+  /**
+   * List the share links of the record, which Zenodo keeps for all its
+   * versions.
+   * @returns The links, their tokens included
+   */
+  async listAccessLinks(): Promise<ZenodoAccessLink[]> {
+    return listAccessLinks(this.zenodo, this.recordId());
+  }
+
+  /**
+   * Create a share link: whoever holds it reads the record, its draft
+   * included with the default `preview` permission, without signing in.
+   * @param options - What the link allows, who it is for, when it expires
+   * @returns The link, with its token
+   */
+  async createAccessLink(
+    options: CreateAccessLinkOptions = {},
+  ): Promise<ZenodoAccessLink> {
+    const link = await createAccessLink(this.zenodo, this.recordId(), options);
+    this.zenodo.logger?.info(
+      `Created a ${link.permission} link for record ${this.value.id}`,
+    );
+    return link;
+  }
+
   async reserveDOI(): Promise<Record> {
     const response = await fetchZenodo(this.zenodo, {
       route: `records/${this.value.id}/draft/pids/doi`,
@@ -307,5 +338,11 @@ export class Record {
     const updatedRecord = new Record(this.zenodo, await response.json());
     this.zenodo.logger?.info(`Reserved DOI for record ${this.value.id}`);
     return updatedRecord;
+  }
+
+  private recordId(): Identifier {
+    const { id } = this.value;
+    if (id === undefined) throw new Error('The record has no id');
+    return id;
   }
 }
