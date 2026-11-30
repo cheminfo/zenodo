@@ -6,6 +6,18 @@
 * update axios ([2c121db](https://github.com/cheminfo/zenodo/commit/2c121db6e24bccd94468dad9ed2698463a19b5a4))
 
 <a name="1.0.1"></a>
+## [4.2.0](https://github.com/cheminfo/zenodo/compare/v4.1.1...v4.2.0) (2026-11-28)
+
+
+### Features
+
+* create and list the share links of a record ([e78d07f](https://github.com/cheminfo/zenodo/commit/e78d07f287ebc334ff03562b6ca4f2a8da61275c))
+
+
+### Bug Fixes
+
+* list requests without a trailing slash, which Zenodo answers with 404 ([2967d8c](https://github.com/cheminfo/zenodo/commit/2967d8c4a5dbc323e4929ec516aa9690250f190a))
+
 ## [4.1.1](https://github.com/cheminfo/zenodo/compare/v4.1.0...v4.1.1) (2026-09-29)
 
 
